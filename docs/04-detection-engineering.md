@@ -40,15 +40,17 @@ Viết custom rule trên manager (`sudo nano /var/ossec/etc/rules/local_rules.xm
 
 ```xml
 <group name="local,windows,powershell,">
+
   <rule id="100010" level="12">
     <if_group>sysmon_event1</if_group>
-    <field name="win.eventdata.image" type="pcre2">(?i)powershell\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-e |-enc |-EncodedCommand)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s-(e|ec|enc|encodedcommand)\s</field>
     <description>Suspicious PowerShell execution with encoded command (T1059.001)</description>
     <mitre>
       <id>T1059.001</id>
     </mitre>
   </rule>
+
 </group>
 ```
 
@@ -61,7 +63,8 @@ Restart manager, xác nhận trên Threat Hunting với truy vấn DQL `rule.id:
 Thêm rule mới trên manager:
 
 ```xml
-<group name="local,windows,credential_access,">
+<group name="local,windows,credential_access,sysmon,">
+
   <rule id="100011" level="15">
     <if_group>sysmon_event1</if_group>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(mimikatz|sekurlsa|lsadump|privilege::debug|invoke-mimikatz)</field>
