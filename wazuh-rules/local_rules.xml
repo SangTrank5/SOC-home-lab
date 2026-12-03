@@ -1,29 +1,11 @@
 <!-- Local rules -->
 
-<!-- Modify it at your will. -->
-<!-- Copyright (C) 2015, Wazuh Inc. -->
-
-<!-- Example -->
-<group name="local,syslog,sshd,">
-
-  <!--
-  Dec 10 01:02:02 host sshd[1234]: Failed none for root from 1.1.1.1 port 1066 ssh2
-  -->
-  <rule id="100001" level="5">
-    <if_sid>5716</if_sid>
-    <srcip>1.1.1.1</srcip>
-    <description>sshd: authentication failed from IP 1.1.1.1.</description>
-    <group>authentication_failed,pci_dss_10.2.4,pci_dss_10.2.5,</group>
-  </rule>
-
-</group>
-
 <group name="local,windows,powershell,">
 
   <rule id="100010" level="12">
     <if_group>sysmon_event1</if_group>
-    <field name="win.eventdata.image" type="pcre2">(?i)powershell\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-e |-enc |-EncodedCommand)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s-(e|ec|enc|encodedcommand)\s</field>
     <description>Suspicious PowerShell execution with encoded command (T1059.001)</description>
     <mitre>
       <id>T1059.001</id>
@@ -31,7 +13,8 @@
   </rule>
 
 </group>
-<group name="local,windows,credential_access,">
+
+<group name="local,windows,credential_access,sysmon,">
 
   <rule id="100011" level="15">
     <if_group>sysmon_event1</if_group>
@@ -42,30 +25,29 @@
     </mitre>
   </rule>
 
-<group name="sysmon,credential_access,">
   <rule id="100012" level="12">
     <if_group>sysmon_event_10</if_group>
     <field name="win.eventdata.targetImage" type="pcre2">(?i)\\lsass\.exe$</field>
     <field name="win.eventdata.grantedAccess" type="pcre2">(?i)^0x(1010|1410|1438|143a|1fffff)$</field>
-    <field name="win.eventdata.sourceImage" type="pcre2" negate="yes">(?i)\\(MsMpEng|wininit|csrss|services|svchost|taskmgr)\.exe$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2" negate="yes">(?i)^C:\\(Windows\\System32|Program Files\\Windows Defender|ProgramData\\Microsoft\\Windows Defender\\Platform\\[^\\]+)\\(MsMpEng|wininit|csrss|services|svchost|taskmgr)\.exe$</field>
     <description>Suspicious process $(win.eventdata.sourceImage) accessed LSASS (GrantedAccess $(win.eventdata.grantedAccess)) - possible credential dumping</description>
     <mitre>
       <id>T1003.001</id>
     </mitre>
   </rule>
-</group>
 
 </group>
 
 <group name="local,linux,discovery,">
-  <rule id="100014" level="10">
+
+  <rule id="100014" level="8">
     <if_group>audit</if_group>
-    <field name="audit.command">cat</field>
-    <field name="audit.execve.a1">/etc/passwd</field>
-    <description>Sensitive file accessed via cat - possible Account Discovery (T1087)</description>
+    <field name="audit.command" type="pcre2">^cat$</field>
+    <field name="audit.execve.a1" type="pcre2">^/etc/passwd$</field>
+    <description>Sensitive file accessed via cat - possible Account Discovery (T1087.001)</description>
     <mitre>
-      <id>T1087</id>
+      <id>T1087.001</id>
     </mitre>
   </rule>
-</group>
 
+</group>
